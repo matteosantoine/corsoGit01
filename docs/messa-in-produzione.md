@@ -28,6 +28,15 @@ L'app va registrata nel **tenant di Microsoft 365** dove vive l'account di chi l
 | Il tenant di Microsoft 365 **non ha** sottoscrizioni | Creane una **a consumo (pay-as-you-go)** in quel tenant: portale → **Sottoscrizioni → Aggiungi**. Costa solo ciò che usa l'app (~1-3 €/mese). Meglio tenerla separata dai server di produzione. |
 | Le sottoscrizioni sono in un **altro** tenant | Non usarle per questa app (identità gestita e credenziale federata richiedono lo stesso tenant): crea una sottoscrizione nel tenant giusto come sopra. |
 
+**Creare la sottoscrizione a consumo, passo per passo** (se il tenant non ne ha):
+1. Portale Azure con l'**account amministratore** del tenant → **Sottoscrizioni → Aggiungi**; oppure https://azure.microsoft.com/pricing/purchase-options/pay-as-you-go/ → *Paga in base al consumo*, accedendo con lo stesso account.
+2. Dati dell'azienda, verifica del telefono, **carta di credito** (Microsoft addebita solo il consumo).
+3. Controlla che la sottoscrizione compaia **in quel tenant** con te come **Proprietario**; annota l'**ID sottoscrizione**.
+- Con la *prova gratuita* alcuni servizi (Azure OpenAI) possono avere limiti: si passa a pagamento senza costi.
+- Il consumo **non ha un tetto automatico**: imposta subito il budget (fase 9).
+- Se Microsoft 365 è acquistato tramite un **rivenditore (partner)**, l'iscrizione diretta può non essere disponibile: chiedi a loro un "piano Azure" nel tuo tenant.
+- Una politica del tenant può bloccare la creazione a chi non è amministratore.
+
 Nessuna risorsa viene creata finché non esegui la fase 2: sbagliare tenant all'inizio non costa nulla.
 
 ---
