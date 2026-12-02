@@ -8,7 +8,8 @@ Portale: https://entra.microsoft.com → *Identità* → *Applicazioni* → *Reg
 2. Tipi di account supportati: **Solo account in questa directory organizzativa (tenant singolo)**.
 3. URI di reindirizzamento: piattaforma **Applicazione a pagina singola (SPA)**:
    - `http://localhost:5173` (sviluppo)
-   - `https://<webUrl>` (l'indirizzo che il deploy Bicep restituisce come `webUrl`)
+   - `https://<webUrl>`: **si aggiunge dopo il deploy** (è l'indirizzo che il deploy Bicep restituisce come `webUrl`),
+     vedi `docs/messa-in-produzione.md`, fase 3
 4. Crea. Annota **ID applicazione (client)** e **ID directory (tenant)**.
 
 ## 2. Esponi l'API (serve dalla fase B)
@@ -28,7 +29,8 @@ Portale: https://entra.microsoft.com → *Identità* → *Applicazioni* → *Reg
 | `Contacts.Read` | cercare indirizzi email nei contatti |
 | `People.Read` | persone con cui scrive più spesso |
 
-Poi **"Concedi il consenso amministratore per <azienda>"**. Senza questo passaggio
+Aggiungi anche, da *API usate dalla mia organizzazione*, la tua stessa API **Impegni → `access`**, così l'app può
+chiedere il permesso alla propria API. Poi **"Concedi il consenso amministratore per <azienda>"**. Senza questo passaggio
 l'utente può vedere una richiesta di approvazione.
 
 ## 4. Limita l'accesso a chi serve

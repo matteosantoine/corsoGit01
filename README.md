@@ -5,9 +5,13 @@ dopo conferma, crea eventi Outlook e promemoria To Do.
 
 - Proposta di architettura: `docs/proposta-architettura.md`
 - Registrazione app in Entra ID: `docs/registrazione-entra-id.md`
-- Deploy Azure: `docs/deploy.md`
+- **Messa in produzione, passo-passo:** `docs/messa-in-produzione.md` (poi `docs/deploy.md` e `docs/registrazione-entra-id.md` per i dettagli)
 - Servizi e costi: `docs/costi-stimati.md`
 - Cosa fa ogni parte: `docs/estrazione.md`, `docs/contatti-e-conferma.md`, `docs/creazione-eventi.md`, `docs/schermate-e-impostazioni.md`
+
+## Strumenti per la messa in produzione
+- `node scripts/package-api.mjs`: prepara il pacchetto del backend (`apps/api/deploy`) e verifica che si carichi.
+- `node scripts/smoke-test.mjs <backend> <sito>`: controllo automatico dopo il deploy.
 
 ## Anteprima senza Azure
 `npm install && npm run demo` → http://localhost:5173 con tutto simulato nel browser (vedi `docs/anteprima.md`).
