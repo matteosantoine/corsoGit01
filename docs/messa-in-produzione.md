@@ -14,6 +14,24 @@ si completa *dopo* (serve l'indirizzo del sito). Per questo alcuni passi si fann
 
 ---
 
+## Prima di tutto: il tenant e la sottoscrizione devono coincidere
+
+L'app va registrata nel **tenant di Microsoft 365** dove vive l'account di chi la usa (Outlook, Teams), e la
+**sottoscrizione Azure deve stare nello stesso tenant**. Controllo (5 minuti):
+1. Portale Azure → profilo in alto a destra → **Cambia directory**: elenca i tenant a cui hai accesso. In ognuno apri **Sottoscrizioni**.
+2. Da terminale, dopo `az login`: `az account list --all -o table` (mostra sottoscrizioni e tenant).
+3. Su https://entra.microsoft.com → **Utenti**: l'account dell'utente finale compare nel tenant giusto.
+
+| Situazione | Cosa fare |
+|---|---|
+| Il tenant di Microsoft 365 **ha** una sottoscrizione | Usa quella. Se sei amministratore globale e non la vedi: Entra → **Proprietà** → **Gestione degli accessi per le risorse di Azure = Sì**. |
+| Il tenant di Microsoft 365 **non ha** sottoscrizioni | Creane una **a consumo (pay-as-you-go)** in quel tenant: portale → **Sottoscrizioni → Aggiungi**. Costa solo ciò che usa l'app (~1-3 €/mese). Meglio tenerla separata dai server di produzione. |
+| Le sottoscrizioni sono in un **altro** tenant | Non usarle per questa app (identità gestita e credenziale federata richiedono lo stesso tenant): crea una sottoscrizione nel tenant giusto come sopra. |
+
+Nessuna risorsa viene creata finché non esegui la fase 2: sbagliare tenant all'inizio non costa nulla.
+
+---
+
 ## Fase 0: preparazione del PC (una volta sola, ~15 min)
 ```powershell
 winget install Git.Git OpenJS.NodeJS.LTS Microsoft.AzureCLI
