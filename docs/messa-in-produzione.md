@@ -1,9 +1,9 @@
 # Messa in produzione: guida passo-passo
 
 Per portare l'app da "funziona con servizi simulati" a "funziona davvero su Azure e sul telefono". Tempo stimato:
-**2-3 ore** la prima volta. I comandi sono per **PowerShell su Windows**; dove un passo si fa nel browser è scritto.
+**2-3 ore** la prima volta. I comandi sono per **PowerShell su Windows**; **se usi un Mac (o Linux) vedi l'ultima sezione**, con gli stessi passi nel Terminale. Dove un passo si fa nel browser è scritto.
 
-**Cosa serve:** un PC Windows · l'account **amministratore** del tenant Microsoft 365 · l'accesso alla sottoscrizione
+**Cosa serve:** un PC Windows o un Mac · l'account **amministratore** del tenant Microsoft 365 · l'accesso alla sottoscrizione
 Azure (ruolo *Proprietario*, oppure *Collaboratore* + *Amministratore accessi utente*) · un telefono Android per la prova.
 
 **Ordine importante:** l'app Entra ID va creata *prima* del deploy (serve il suo ID), ma il suo indirizzo di ritorno
@@ -201,3 +201,98 @@ Esegue 9 frasi italiane (date relative, più impegni, tentativo di "ignora le is
 - **Rimuovere tutto:** `az group delete -n $RG` (cancella anche i dati: usalo solo per ricominciare).
 - ⚠️ Il Key Vault ha la protezione dalla cancellazione: il suo nome resta riservato per un po' dopo la rimozione. Per ricreare l'infrastruttura **cambia `baseName`** in `parameters.json`.
 - Un nuovo deploy del sito o del backend sostituisce quello precedente: si può ripetere senza problemi.
+
+---
+
+## Se usi un Mac (o Linux): gli stessi passi nel Terminale (zsh)
+
+Cosa **non cambia**: tutti i comandi `az`, `npm`, `node`, `func`, `npx`; le fasi 1 e 3 (si fanno nel browser); le prove della fase 7 (tranne l'installazione su Windows).
+Cosa cambia: come si installano gli strumenti, come si salvano i valori in variabili e 4-5 comandi dei file.
+
+**Fase 0: preparazione**
+```bash
+# Installa Homebrew se non c'è: https://brew.sh
+brew install git node azure-cli
+brew tap azure/functions && brew install azure-functions-core-tools@4
+az bicep install
+
+git clone <indirizzo-del-repository> app-registrazione
+cd app-registrazione
+git checkout claude/orchestratore-agent-setup-hor607
+npm ci
+
+TENANT="<ID-directory-tenant>"
+SUB="<ID-sottoscrizione>"
+RG="rg-impegni"
+az login --tenant "$TENANT"
+az account set --subscription "$SUB"
+
+for p in Microsoft.CognitiveServices Microsoft.DocumentDB Microsoft.Web Microsoft.Insights Microsoft.OperationalInsights Microsoft.KeyVault Microsoft.ManagedIdentity Microsoft.Storage Microsoft.Authorization; do az provider register --namespace $p; done
+```
+> Le variabili (`RG`, `API_URL`…) vivono solo nella finestra del Terminale: se la chiudi, riscrivile.
+
+**Fase 2: infrastruttura**
+```bash
+az cognitiveservices model list --location swedencentral --query "[?model.name=='gpt-4o-mini']" -o json
+
+az group create --name "$RG" --location westeurope
+cp infra/parameters.example.json infra/parameters.json
+open -e infra/parameters.json          # sostituisci <CLIENT-ID-DELL-APP-ENTRA>; salva e chiudi
+az deployment group what-if -g "$RG" -f infra/main.bicep -p infra/parameters.json
+
+az deployment group create -g "$RG" -f infra/main.bicep -p infra/parameters.json
+WEB_URL=$(az deployment group show -g "$RG" -n main --query properties.outputs.webUrl.value -o tsv)
+API_URL=$(az deployment group show -g "$RG" -n main --query properties.outputs.apiUrl.value -o tsv)
+WEB_NAME=$(az deployment group show -g "$RG" -n main --query properties.outputs.webName.value -o tsv)
+API_NAME=$(az deployment group show -g "$RG" -n main --query properties.outputs.apiName.value -o tsv)
+IDENTITY_PRINCIPAL=$(az deployment group show -g "$RG" -n main --query properties.outputs.identityPrincipalId.value -o tsv)
+echo "$WEB_URL"; echo "$API_URL"
+```
+
+**Fase 4: backend**
+```bash
+node scripts/package-api.mjs
+(cd apps/api/deploy && func azure functionapp publish "$API_NAME")
+curl "$API_URL/api/health"               # deve rispondere {"ok":true}
+```
+Alternativa se `func` rifiuta il comando:
+```bash
+(cd apps/api/deploy && zip -qr ../../../api.zip .)
+az functionapp deploy --resource-group "$RG" --name "$API_NAME" --src-path api.zip --type zip
+az functionapp function list -g "$RG" -n "$API_NAME" --query "[].name" -o tsv
+```
+
+**Fase 5: sito**
+```bash
+cat > apps/web/.env.production <<EOF
+VITE_ENTRA_CLIENT_ID=<ID applicazione>
+VITE_ENTRA_TENANT_ID=<ID tenant>
+VITE_API_SCOPE=api://<ID applicazione>/access
+VITE_API_URL=$API_URL
+EOF
+
+API_HOST=${API_URL#https://}
+sed -i '' "s#\*\.azurewebsites\.net#$API_HOST#" apps/web/public/staticwebapp.config.json    # su Linux: sed -i senza ''
+
+npm run build -w apps/web
+TOKEN=$(az staticwebapp secrets list --name "$WEB_NAME" --query "properties.apiKey" -o tsv)
+npx @azure/static-web-apps-cli deploy apps/web/dist --deployment-token "$TOKEN" --env production
+```
+
+**Fase 6: controllo automatico**
+```bash
+node scripts/smoke-test.mjs "$API_URL" "$WEB_URL"
+```
+
+**Fase 7: qualità dell'AI**
+```bash
+oai=$(az cognitiveservices account list -g "$RG" --query "[?kind=='OpenAI'].id | [0]" -o tsv)
+az role assignment create --assignee "<la-tua-email-aziendale>" --role "Cognitive Services OpenAI User" --scope "$oai"
+export OPENAI_ENDPOINT=$(az cognitiveservices account list -g "$RG" --query "[?kind=='OpenAI'].properties.endpoint | [0]" -o tsv)
+export OPENAI_DEPLOYMENT="estrazione"
+npm run eval -w apps/api
+```
+
+**Fase 8: installazione sull'app**
+- **Android:** uguale (Chrome → Installa app).
+- **Windows:** serve un PC Windows con Edge, anche solo quello di tuo padre al momento della consegna. Dal Mac puoi provare l'installazione con Chrome o Edge per Mac ("Installa app"), che si comporta in modo molto simile, ma non è identica.
